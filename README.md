@@ -79,3 +79,36 @@ Los datos se reinician solos en cada escenario. Para reiniciarlos a mano, usa el
 ```bash
 adb shell pm clear edu.pe.cibertec.ciberbank
 ```
+
+## Limitación conocida
+
+El escenario "Transferencia exitosa a un beneficiario" falla en el emulador
+Android API 37: el campo `inp_monto` (inputType=numberDecimal) descarta el punto
+decimal, y 250.50 se escribe como 25050. La app responde entonces con
+"Saldo insuficiente" y no navega a la pantalla de confirmación.
+
+Técnicas probadas sin éxito:
+
+| Técnica | Resultado |
+|---|---|
+| `Enter.theValue` / `sendKeys` directo | 25050 |
+| `sendKeys` con parte entera, punto y decimales por separado | 25050 |
+| `mobile: replaceElementValue` | 25050 |
+| `mobile: shell` con `input text` (requiere `--allow-insecure`) | 25050 |
+
+En todos los casos `getText()` reporta "250.50" mientras el campo renderiza
+"25050", lo que apunta a un problema del EditText en esta versión del emulador y
+no al código de automatización.
+
+Los escenarios de transferencia con montos enteros (3500 y 100) pasan
+correctamente, lo que confirma que el resto del flujo —selección de beneficiario,
+validación de límite, validación de saldo, navegación y diálogo nativo— funciona.
+
+**Resultado: 11 de 12 escenarios en verde.**
+
+## Evidencias
+
+- `evidencias/jmeter-view-results-tree.png` — resultados de la Pregunta 04
+- `evidencias/jmeter-summary-report.png` — resumen de la Pregunta 04 (0.00% de error)
+- `evidencias/serenity-resultados.png` — reporte de Serenity con los escenarios ejecutados
+- `jmeter/ciberbank-jsonplaceholder.jmx` — plan de pruebas de rendimiento
